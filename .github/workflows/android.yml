@@ -1,4 +1,4 @@
-name: APK derle
+name: Android APK derle
 
 on:
   push:
@@ -11,6 +11,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Proje GitHub'a zip olarak yuklendiyse (GitHub zip'leri kendisi acmaz) burada acilir.
+      - name: Repoda zip varsa ac
+        run: |
+          if [ -z "$(find . -name gradlew -not -path './.git/*' | head -1)" ]; then
+            Z=$(find . -maxdepth 1 -iname '*.zip' | head -1)
+            if [ -n "$Z" ]; then
+              echo "Zip aciliyor: $Z"
+              mkdir -p _proje
+              unzip -q -o "$Z" -d _proje
+            fi
+          fi
+
+      # gradlew repo kokunde, zip'ten acilan klasorde ya da bir alt klasorde olabilir.
+      - name: Proje klasorunu bul
+        id: proj
+        run: |
+          G=$(find . -name gradlew -not -path './.git/*' | head -1)
+          if [ -z "$G" ]; then
+            echo "HATA: gradlew bulunamadi. Repo icerigi:"; ls -la; exit 1
+          fi
+          D=$(dirname "$G")
+          echo "Proje klasoru: $D"
+          echo "dir=$D" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -22,12 +46,13 @@ jobs:
 
       # :app derlenirken once :template (sablon APK) derlenir ve app/assets'e gomulur.
       - name: Derleyici APK'sini derle
+        working-directory: ${{ steps.proj.outputs.dir }}
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug --no-daemon
+          ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
           name: APK-Derleyici
-          path: app/build/outputs/apk/debug/*.apk
+          path: ${{ steps.proj.outputs.dir }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
