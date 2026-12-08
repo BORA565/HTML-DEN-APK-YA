@@ -54,7 +54,7 @@ jobs:
         run: |
           chmod +x gradlew
           set -o pipefail
-          ./gradlew :app:assembleDebug --no-daemon --console=plain 2>&1 | tee build.log
+          ./gradlew :app:assembleDebug -Pandroid.useAndroidX=true --no-daemon --console=plain 2>&1 | tee build.log
 
       # Derleme basarisiz olursa asil hatayi kisa ve ayri bir adimda gosterir.
       - name: HATA OZETI
@@ -65,6 +65,25 @@ jobs:
           grep -n -E "error:|What went wrong|Execution failed|Could not|not found|Unresolved|FAILED" build.log | head -40 || true
           echo "-------------- ilk 'What went wrong' blogu --------------"
           grep -n -A12 "What went wrong" build.log | head -40 || true
+          # Ayni ozet, calistirma sayfasinin en ustunde de gorunur (adimi acmaya gerek yok).
+          {
+            echo "## Gradle hata ozeti"
+            echo '```'
+            grep -n -B1 -A14 "What went wrong" build.log | head -50 || true
+            echo "--- error: satirlari ---"
+            grep -n "error:" build.log | head -25 || true
+            echo "--- son 25 satir ---"
+            tail -25 build.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Derleme logunu sakla
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: derleme-logu
+          path: ${{ steps.proj.outputs.dir }}/build.log
+          if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4
         with:
