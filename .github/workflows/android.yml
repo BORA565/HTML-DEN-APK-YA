@@ -53,7 +53,18 @@ jobs:
         working-directory: ${{ steps.proj.outputs.dir }}
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+          set -o pipefail
+          ./gradlew :app:assembleDebug --no-daemon --console=plain 2>&1 | tee build.log
+
+      # Derleme basarisiz olursa asil hatayi kisa ve ayri bir adimda gosterir.
+      - name: HATA OZETI
+        if: failure()
+        working-directory: ${{ steps.proj.outputs.dir }}
+        run: |
+          echo "=============== HATA OZETI ==============="
+          grep -n -E "error:|What went wrong|Execution failed|Could not|not found|Unresolved|FAILED" build.log | head -40 || true
+          echo "-------------- ilk 'What went wrong' blogu --------------"
+          grep -n -A12 "What went wrong" build.log | head -40 || true
 
       - uses: actions/upload-artifact@v4
         with:
