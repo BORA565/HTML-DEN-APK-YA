@@ -40,7 +40,11 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: android-actions/setup-android@v3
+      # Android SDK, ubuntu-latest makinesinde hazir gelir (ANDROID_HOME ayarli, lisanslar kabul edilmis).
+      - name: Android SDK kontrol
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms" || true
 
       - uses: gradle/actions/setup-gradle@v4
 
