@@ -15,11 +15,18 @@ jobs:
       - name: Repoda zip varsa ac
         run: |
           if [ -z "$(find . -name gradlew -not -path './.git/*' | head -1)" ]; then
-            Z=$(find . -maxdepth 1 -iname '*.zip' | head -1)
+            # Birden fazla zip olabilir (ör. test sitesi): icinde gradlew olan zip'i sec.
+            Z=""
+            for f in ./*.zip ./*.ZIP; do
+              [ -f "$f" ] || continue
+              if unzip -l "$f" | grep -q 'gradlew$'; then Z="$f"; break; fi
+            done
             if [ -n "$Z" ]; then
               echo "Zip aciliyor: $Z"
               mkdir -p _proje
               unzip -q -o "$Z" -d _proje
+            else
+              echo "Icinde gradlew olan zip bulunamadi. Repo icerigi:"; ls -la
             fi
           fi
 
@@ -62,6 +69,7 @@ jobs:
         working-directory: ${{ steps.proj.outputs.dir }}
         run: |
           echo "=============== HATA OZETI ==============="
+          [ -f build.log ] || { echo "build.log yok: Gradle'a hic gecilemedi, onceki adimin hatasina bakin."; exit 0; }
           grep -n -E "error:|What went wrong|Execution failed|Could not|not found|Unresolved|FAILED" build.log | head -40 || true
           echo "-------------- ilk 'What went wrong' blogu --------------"
           grep -n -A12 "What went wrong" build.log | head -40 || true
